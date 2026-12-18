@@ -1,7 +1,7 @@
 """ARAYÜZ: Tkinter penceresi. Filtre hesabı yapmaz, çekirdeği (F) çağırır."""
 import tkinter as tk
 from pathlib import Path
-from tkinter import filedialog, messagebox
+from tkinter import colorchooser, filedialog, messagebox
 
 from PIL import Image, ImageTk
 
@@ -27,6 +27,7 @@ class Uygulama:
         alan.pack_propagate(False)
         alan.pack(padx=10, pady=(10, 4))
         self.resim_etiketi = tk.Label(alan, bg=ZEMIN, bd=0, padx=0, pady=0)
+        self.resim_etiketi.bind("<Button-1>", self.resme_tikla)
         self.resim_etiketi.pack(expand=True)
 
         self._buton_cubugu([
@@ -51,6 +52,20 @@ class Uygulama:
             ("Sobel", lambda: self.uygula(F.sobel)),
             ("Keskinleştir", lambda: self.uygula(F.keskinlestir)),
         ])
+
+        # boya kovası satırı: aç/kapa düğmesi + renk + tolerans
+        cerceve = tk.Frame(kok, bg=ZEMIN)
+        cerceve.pack(pady=3)
+        self.kova_acik = False
+        self.kova_rengi = (255, 80, 80)
+        self.kova_dugmesi = self._buton(cerceve, "Boya Kovası", self.kova_degistir)
+        self.renk_dugmesi = self._buton(cerceve, "Renk", self.renk_sec, "#ff5050")
+        tk.Label(cerceve, text="Tolerans", bg=ZEMIN, fg=SOLUK).pack(side="left", padx=6)
+        self.tolerans = tk.Scale(cerceve, from_=0, to=150, orient="horizontal",
+                                 length=200, bg=ZEMIN, fg=YAZI, troughcolor=KOYU,
+                                 highlightthickness=0)
+        self.tolerans.set(30)
+        self.tolerans.pack(side="left")
 
         # damga satırı
         cerceve = tk.Frame(kok, bg=ZEMIN)
@@ -116,6 +131,35 @@ class Uygulama:
         # hep tabana ekle ki parlaklık birikmesin
         self.dizi = F.parlaklik(self.taban, int(deger))
         self.goster()
+
+    # ------------------------------------------------------------ boya kovası
+    def kova_degistir(self):
+        self.kova_acik = not self.kova_acik
+        self.kova_dugmesi.config(bg=MAVI if self.kova_acik else BUTON)
+        self.resim_etiketi.config(cursor="spraycan" if self.kova_acik else "")
+        if self.kova_acik:
+            self.durum.config(text="Boya Kovası açık: boyamak istediğin yere tıkla")
+        else:
+            self.goster()
+
+    def renk_sec(self):
+        rgb, kod = colorchooser.askcolor(color=self.renk_dugmesi["bg"], title="Boya rengi")
+        if rgb:
+            self.kova_rengi = tuple(int(v) for v in rgb)
+            # açık renkte siyah, koyu renkte beyaz yazı okunur
+            yazi = "black" if sum(self.kova_rengi) > 380 else "white"
+            self.renk_dugmesi.config(bg=kod, fg=yazi)
+
+    def resme_tikla(self, olay):
+        if not self.kova_acik:
+            return
+        # ekrandaki (küçültülmüş) konumu gerçek piksele çevir
+        y, g = self.dizi.shape[:2]
+        px = min(g - 1, max(0, olay.x * g // self.tk_resim.width()))
+        py = min(y - 1, max(0, olay.y * y // self.tk_resim.height()))
+        self.durum.config(text="Boyanıyor…")
+        self.kok.update_idletasks()
+        self.uygula(lambda d: F.boya_kovasi(d, px, py, self.kova_rengi, self.tolerans.get()))
 
     # ------------------------------------------------------------ dosya
     def _dosya_yukle(self, yol):

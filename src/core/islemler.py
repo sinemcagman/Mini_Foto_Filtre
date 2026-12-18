@@ -3,6 +3,8 @@
 Her filtre aynı kalıbı izler: numpy dizisi al -> hesapla -> numpy dizisi döndür.
 Dizi biçimi (yükseklik, genişlik, 3), değerler 0-255. Pencere/buton bilmez.
 """
+from collections import deque
+
 import numpy as np
 from PIL import Image, ImageDraw, ImageFilter, ImageFont, ImageOps
 
@@ -158,3 +160,32 @@ def sobel(d: np.ndarray) -> np.ndarray:
     gy = konvolusyon(g, SOBEL_Y)
     k = np.clip(np.sqrt(gx ** 2 + gy ** 2), 0, 255).astype(np.uint8)
     return np.stack([k, k, k], axis=2)
+
+
+# ---------------------------------------------------------------- boya kovası (BFS)
+def boya_kovasi(d: np.ndarray, x: int, y: int, renk, tolerans: int = 30) -> np.ndarray:
+    """(x, y) pikselinden başla, rengi benzeyen komşulara yayılarak boya.
+
+    Her piksel bir düğüm, 4 komşusu kenardır. Özyineleme büyük alanda
+    'recursion limit' hatası verir; bu yüzden kuyruk (deque) ile BFS yapılır.
+    """
+    yukseklik, genislik = d.shape[:2]
+    # tıklanan renge en çok 'tolerans' kadar uzak pikseller boyanabilir
+    fark = np.abs(d.astype(np.int16) - d[y, x].astype(np.int16)).max(axis=2)
+    uygun = (fark <= tolerans).tolist()  # düz liste, döngüde numpy'den hızlı
+    ziyaret = [bytearray(genislik) for _ in range(yukseklik)]
+
+    kuyruk = deque([(x, y)])
+    ziyaret[y][x] = 1
+    while kuyruk:
+        px, py = kuyruk.popleft()  # popleft = BFS; pop olsaydı DFS olurdu
+        for kx, ky in ((px + 1, py), (px - 1, py), (px, py + 1), (px, py - 1)):
+            if (0 <= kx < genislik and 0 <= ky < yukseklik
+                    and not ziyaret[ky][kx] and uygun[ky][kx]):
+                ziyaret[ky][kx] = 1
+                kuyruk.append((kx, ky))
+
+    sonuc = d.copy()
+    maske = np.array([np.frombuffer(satir, np.uint8) for satir in ziyaret], dtype=bool)
+    sonuc[maske] = renk
+    return sonuc
