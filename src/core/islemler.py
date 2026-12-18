@@ -189,3 +189,10 @@ def boya_kovasi(d: np.ndarray, x: int, y: int, renk, tolerans: int = 30) -> np.n
     maske = np.array([np.frombuffer(satir, np.uint8) for satir in ziyaret], dtype=bool)
     sonuc[maske] = renk
     return sonuc
+
+
+# ---------------------------------------------------------------- histogram
+def histogram(d: np.ndarray) -> np.ndarray:
+    """Her parlaklık değerinden (0-255) kaç piksel var? 256 sayı döndürür."""
+    sayilar, _ = np.histogram(gri(d)[:, :, 0], bins=256, range=(0, 256))
+    return sayilar

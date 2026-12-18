@@ -11,6 +11,7 @@ ORNEK = Path(__file__).resolve().parents[2] / "ornek" / "manzara.png"
 ONIZLEME = (560, 360)  # ekranda en fazla bu boyut; kayıt orijinal boyutta
 ZEMIN, BUTON, KOYU = "#1c232e", "#2a3443", "#10151d"
 YAZI, SOLUK, MAVI = "#e8edf3", "#93a1b3", "#2f6a9e"
+CUBUK = "#ffd43b"
 TURLER = [("Fotoğraflar", "*.png *.jpg *.jpeg *.bmp *.gif *.webp"),
           ("Tüm dosyalar", "*.*")]
 
@@ -43,6 +44,7 @@ class Uygulama:
             ("Parlak +", lambda: self.uygula(lambda d: F.parlaklik(d, 40))),
             ("Karart −", lambda: self.uygula(lambda d: F.parlaklik(d, -40))),
             ("Negatif", lambda: self.uygula(F.negatif)),
+            ("Histogram", self.histogram_ac),
         ])
         self._buton_cubugu([
             ("Eşikle", lambda: self.uygula(lambda d: F.esik(d, 128))),
@@ -89,6 +91,7 @@ class Uygulama:
         self.durum = tk.Label(kok, bg=ZEMIN, fg=SOLUK, anchor="w")
         self.durum.pack(fill="x", padx=12, pady=(4, 8))
 
+        self.hist_pencere = None
         self._dosya_yukle(ORNEK)
 
     # ------------------------------------------------------------ parçalar
@@ -114,6 +117,7 @@ class Uygulama:
         self.resim_etiketi.config(image=self.tk_resim)
         y, g = self.dizi.shape[:2]
         self.durum.config(text=f"{self.dosya_adi}  ·  {g}×{y} piksel")
+        self.histogram_ciz()
 
     def _yeni_taban(self, dizi):
         """Yeni kalıcı hâl: kaydırıcı bundan sonra bunun üzerine çalışır."""
@@ -188,6 +192,39 @@ class Uygulama:
                 messagebox.showerror("Kaydedilemedi", str(hata))
             else:
                 self.durum.config(text=f"Kaydedildi: {yol}")
+
+    # ------------------------------------------------------------ histogram
+    def histogram_ac(self):
+        if self.hist_pencere is None or not self.hist_pencere.winfo_exists():
+            self.hist_pencere = tk.Toplevel(self.kok, bg=ZEMIN)
+            self.hist_pencere.title("Histogram")
+            self.hist_pencere.resizable(False, False)
+            self.tuval = tk.Canvas(self.hist_pencere, width=552, height=270,
+                                   bg=KOYU, highlightthickness=0)
+            self.tuval.pack(padx=10, pady=10)
+        self.hist_pencere.lift()
+        self.histogram_ciz()
+
+    def histogram_ciz(self):
+        if self.hist_pencere is None or not self.hist_pencere.winfo_exists():
+            return
+        sayilar = F.histogram(self.dizi)
+        en_cok = sayilar.max()
+        sol, taban_y, boy = 20, 235, 200
+        t = self.tuval
+        t.delete("all")
+        for deger, adet in enumerate(sayilar):
+            # karekök ölçek: tek bir yüksek çubuk diğerlerini ezmesin
+            h = boy * float(adet / en_cok) ** 0.5
+            x = sol + deger * 2
+            t.create_rectangle(x, taban_y - h, x + 2, taban_y, fill=CUBUK, width=0)
+        t.create_line(sol, taban_y, sol + 512, taban_y, fill=SOLUK)
+        for deger in (0, 64, 128, 192, 255):
+            t.create_text(sol + deger * 2, taban_y + 14, text=deger, fill=SOLUK)
+        t.create_text(sol, 14, anchor="w", fill=SOLUK,
+                      text="Yatay: parlaklık (0 siyah, 255 beyaz) · Dikey: piksel sayısı (√)")
+        t.create_text(sol + 512, 14, anchor="e", fill=YAZI,
+                      text=f"Ortalama: {F.gri(self.dizi).mean():.0f}")
 
 
 def calistir():
