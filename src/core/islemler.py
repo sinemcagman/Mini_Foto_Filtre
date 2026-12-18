@@ -72,3 +72,41 @@ def kenar(d: np.ndarray) -> np.ndarray:
 def keskinlestir(d: np.ndarray) -> np.ndarray:
     """Bulanığın tersi: komşu pikseller arası farkları artırır."""
     return np.array(Image.fromarray(d).filter(ImageFilter.SHARPEN))
+
+
+# ---------------------------------------------------------------- damga
+def _yazi_tipi(boyut: int):
+    try:
+        return ImageFont.truetype("arialbd.ttf", boyut)
+    except OSError:  # Windows dışında Arial olmayabilir
+        return ImageFont.load_default(boyut)
+
+
+def damga(d: np.ndarray, metin: str = "© Sinem") -> np.ndarray:
+    """Sağ alt köşeye yarı saydam şerit üzerinde yazı basar."""
+    metin = metin.strip()
+    if not metin:
+        return d.copy()
+    im = Image.fromarray(d).convert("RGBA")
+    # 1) ayrı, tamamen ŞEFFAF bir katman
+    katman = Image.new("RGBA", im.size, (0, 0, 0, 0))
+    ciz = ImageDraw.Draw(katman)
+
+    # yazı fotoğrafla orantılı olsun; uzun metin sığana kadar küçülsün
+    boyut = max(10, min(im.size) // 12)
+    while True:
+        font = _yazi_tipi(boyut)
+        sol, ust, sag, alt = ciz.textbbox((0, 0), metin, font=font)
+        bosluk = boyut // 2
+        gen, yuk = sag - sol + 2 * bosluk, alt - ust + 2 * bosluk
+        if gen <= im.width - 2 * bosluk or boyut <= 6:
+            break
+        boyut -= 1
+    x, y = im.width - gen - bosluk, im.height - yuk - bosluk
+
+    # 2) katmana yarı saydam şerit + beyaz yazı (son sayı = saydamlık)
+    ciz.rectangle([x, y, x + gen, y + yuk], fill=(0, 0, 0, 110))
+    ciz.text((x + bosluk - sol, y + bosluk - ust), metin,
+             font=font, fill=(255, 255, 255, 235))
+    # 3) iki katmanı üst üste bindir
+    return np.array(Image.alpha_composite(im, katman).convert("RGB"))
