@@ -18,3 +18,22 @@ def yukle(yol: str) -> np.ndarray:
 def kaydet(d: np.ndarray, yol: str) -> None:
     """numpy dizisini dosyaya yaz."""
     Image.fromarray(d.astype(np.uint8)).save(yol)
+
+
+# ---------------------------------------------------------------- renk
+def gri(d: np.ndarray) -> np.ndarray:
+    """Gri tonlama. Göz yeşili en çok, maviyi en az görür: ağırlıklı ortalama."""
+    g = 0.299 * d[:, :, 0] + 0.587 * d[:, :, 1] + 0.114 * d[:, :, 2]
+    g = g.astype(np.uint8)
+    return np.stack([g, g, g], axis=2)  # gri de RGB'dir: R=G=B
+
+
+def parlaklik(d: np.ndarray, miktar: int) -> np.ndarray:
+    """Her piksele 'miktar' ekle. int16 + clip, 255'i aşan değerin taşmasını önler."""
+    sonuc = d.astype(np.int16) + miktar
+    return np.clip(sonuc, 0, 255).astype(np.uint8)
+
+
+def negatif(d: np.ndarray) -> np.ndarray:
+    """Her değeri 255'ten çıkar: renkler tersine döner."""
+    return (255 - d).astype(np.uint8)
