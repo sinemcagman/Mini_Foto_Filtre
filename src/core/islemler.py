@@ -110,3 +110,19 @@ def damga(d: np.ndarray, metin: str = "© Sinem") -> np.ndarray:
              font=font, fill=(255, 255, 255, 235))
     # 3) iki katmanı üst üste bindir
     return np.array(Image.alpha_composite(im, katman).convert("RGB"))
+
+
+# ---------------------------------------------------------------- geometri
+def dondur(d: np.ndarray) -> np.ndarray:
+    """90° saat yönünde döndür. Değerler değişmez, piksellerin YERİ değişir."""
+    return np.rot90(d, k=-1).copy()
+
+
+def aynala(d: np.ndarray) -> np.ndarray:
+    """Yatay aynalama (sağ-sol)."""
+    return np.fliplr(d).copy()
+
+
+def dikey_aynala(d: np.ndarray) -> np.ndarray:
+    """Dikey aynalama (üst-alt)."""
+    return np.flipud(d).copy()
