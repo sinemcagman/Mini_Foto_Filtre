@@ -48,6 +48,7 @@ class Uygulama:
             ("Sepya", lambda: self.uygula(F.sepya)),
             ("Bulanık", lambda: self.uygula(lambda d: F.bulanik(d, 3))),
             ("Kenar", lambda: self.uygula(F.kenar)),
+            ("Sobel", lambda: self.uygula(F.sobel)),
             ("Keskinleştir", lambda: self.uygula(F.keskinlestir)),
         ])
 

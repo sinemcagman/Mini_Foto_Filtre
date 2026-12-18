@@ -126,3 +126,35 @@ def aynala(d: np.ndarray) -> np.ndarray:
 def dikey_aynala(d: np.ndarray) -> np.ndarray:
     """Dikey aynalama (üst-alt)."""
     return np.flipud(d).copy()
+
+
+# ---------------------------------------------------------------- Sobel (konvolüsyon)
+SOBEL_X = np.array([[-1, 0, 1],
+                    [-2, 0, 2],
+                    [-1, 0, 1]])   # soldan sağa değişim -> dikey kenarlar
+SOBEL_Y = SOBEL_X.T                # yukarıdan aşağı değişim -> yatay kenarlar
+
+
+def konvolusyon(kanal: np.ndarray, cekirdek: np.ndarray) -> np.ndarray:
+    """3x3 çekirdeği görüntüde gezdir: her piksel = 9 komşunun ağırlıklı toplamı.
+
+    Piksel piksel gezmek yerine bütün görüntüyü kaydırıp topluyoruz (kayan
+    pencere); sonuç aynı, ama çok daha hızlı. Bulanık ve keskinleştir de aynı
+    mantıktır, sadece çekirdekteki sayılar farklıdır.
+    """
+    y, g = kanal.shape
+    genis = np.pad(kanal.astype(np.float32), 1, mode="edge")  # kenarlarda da komşu olsun
+    toplam = np.zeros((y, g), np.float32)
+    for i in range(3):
+        for j in range(3):
+            toplam += float(cekirdek[i, j]) * genis[i:i + y, j:j + g]
+    return toplam
+
+
+def sobel(d: np.ndarray) -> np.ndarray:
+    """Sobel kenar bulma: yatay ve dikey değişimi Pisagor ile birleştir."""
+    g = gri(d)[:, :, 0]
+    gx = konvolusyon(g, SOBEL_X)
+    gy = konvolusyon(g, SOBEL_Y)
+    k = np.clip(np.sqrt(gx ** 2 + gy ** 2), 0, 255).astype(np.uint8)
+    return np.stack([k, k, k], axis=2)
