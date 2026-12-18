@@ -54,3 +54,21 @@ def sepya(d: np.ndarray) -> np.ndarray:
     yb = 0.272 * r + 0.534 * g + 0.131 * b
     out = np.stack([yr, yg, yb], axis=2)
     return np.clip(out, 0, 255).astype(np.uint8)
+
+
+# ---------------------------------------------------------------- hazır (Pillow)
+def bulanik(d: np.ndarray, yaricap: float = 3) -> np.ndarray:
+    """Gauss bulanıklığı: her piksel komşularının ortalamasına kayar."""
+    return np.array(Image.fromarray(d).filter(ImageFilter.GaussianBlur(yaricap)))
+
+
+def kenar(d: np.ndarray) -> np.ndarray:
+    """Kenar bulma: komşu pikseller arasındaki ani değişimleri işaretler."""
+    im = Image.fromarray(d).convert("L").filter(ImageFilter.FIND_EDGES)
+    k = np.array(im).astype(np.uint8)
+    return np.stack([k, k, k], axis=2)
+
+
+def keskinlestir(d: np.ndarray) -> np.ndarray:
+    """Bulanığın tersi: komşu pikseller arası farkları artırır."""
+    return np.array(Image.fromarray(d).filter(ImageFilter.SHARPEN))
