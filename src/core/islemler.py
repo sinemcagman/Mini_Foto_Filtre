@@ -37,3 +37,20 @@ def parlaklik(d: np.ndarray, miktar: int) -> np.ndarray:
 def negatif(d: np.ndarray) -> np.ndarray:
     """Her değeri 255'ten çıkar: renkler tersine döner."""
     return (255 - d).astype(np.uint8)
+
+
+def esik(d: np.ndarray, t: int = 128) -> np.ndarray:
+    """Eşikleme: gri değeri t ve üstüyse BEYAZ, değilse SİYAH."""
+    g = gri(d)[:, :, 0]
+    bw = np.where(g >= t, 255, 0).astype(np.uint8)
+    return np.stack([bw, bw, bw], axis=2)
+
+
+def sepya(d: np.ndarray) -> np.ndarray:
+    """Eski fotoğraf tonu: her yeni kanal, üç eski kanalın ağırlıklı toplamı."""
+    r, g, b = d[:, :, 0], d[:, :, 1], d[:, :, 2]
+    yr = 0.393 * r + 0.769 * g + 0.189 * b
+    yg = 0.349 * r + 0.686 * g + 0.168 * b
+    yb = 0.272 * r + 0.534 * g + 0.131 * b
+    out = np.stack([yr, yg, yb], axis=2)
+    return np.clip(out, 0, 255).astype(np.uint8)
